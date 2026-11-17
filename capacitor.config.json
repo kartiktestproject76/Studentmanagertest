@@ -1,0 +1,16 @@
+{
+  "appId": "in.studentmanager.app",
+  "appName": "Student Manager",
+  "webDir": "frontend",
+  "backgroundColor": "#070b24",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#070b24"
+  },
+  "ios": {
+    "backgroundColor": "#070b24",
+    "contentInset": "always"
+  }
+}

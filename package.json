@@ -1,0 +1,27 @@
+{
+  "name": "student-manager-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "icons": "capacitor-assets generate --android --iconBackgroundColor '#6D4AFF' --splashBackgroundColor '#070b24'",
+    "sync": "cap sync",
+    "open:android": "cap open android",
+    "open:ios": "cap open ios",
+    "icons:ios": "capacitor-assets generate --ios --iconBackgroundColor '#6D4AFF' --splashBackgroundColor '#070b24'"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.6.2",
+    "@capacitor/browser": "^8.0.5",
+    "@capacitor/core": "^8.6.2",
+    "@capacitor/filesystem": "^8.1.5",
+    "@capacitor/ios": "^8.6.2",
+    "@capacitor/share": "^8.0.3"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^8.6.2"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

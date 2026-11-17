@@ -80,6 +80,7 @@ const DEFAULTS=[
  {_id:'marks',body:'Dear Parent, {name} ({class}) scored {marks}/{total} in {exam}.',wa_template:'marks_report',wa_lang:'en'}];
 
 const ORIGINS=String(process.env.FRONTEND_URL||'').split(',').map(x=>x.trim().replace(/\/+$/,'')).filter(Boolean);
+if(ORIGINS.length)ORIGINS.push('https://localhost','capacitor://localhost'); // the Android and iPhone apps
 if(!ORIGINS.length)console.warn('FRONTEND_URL is not set. Any website could call this API (a login is still required). Set FRONTEND_URL.');
 app.use((req,res,next)=>{const o=req.get('origin');
  if(!ORIGINS.length)res.set('Access-Control-Allow-Origin','*');else if(o&&ORIGINS.includes(o)){res.set('Access-Control-Allow-Origin',o);res.vary('Origin')}
