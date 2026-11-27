@@ -387,9 +387,10 @@ const sniff=(b,ext)=>{const is=(t,o=0)=>b.subarray(o,o+t.length).toString('latin
  if(ext==='mp4')return is('ftyp',4);
  if(ext==='txt')return !b.subarray(0,2000).includes(0);
  return false};
+const clsList=v=>{const a=[...new Set((Array.isArray(v)?v:[v]).map(x=>str(x,20)).filter(Boolean))].slice(0,40);if(!a.length)throw bad('Choose at least one standard.');return a};
 async function fileRecipients(cls){
- const S=(await getStudents()).filter(s=>s.cls===cls),seen=new Set(),list=[];let noPhone=0;
- for(const s of S){const to=phoneOf(s.phone);if(!to||to.length<10){noPhone++;continue}if(seen.has(to))continue;seen.add(to);list.push({to,name:s.name})}
+ const S=(await getStudents()).filter(s=>cls.includes(s.cls)),seen=new Set(),list=[];let noPhone=0;
+ for(const s of S){const to=phoneOf(s.phone);if(!to||to.length<10){noPhone++;continue}if(seen.has(to))continue;seen.add(to);list.push({to,name:s.name,cls:s.cls})}
  return{students:S.length,noPhone,list}}
 async function broadcast(list,msg){
  const gap=+process.env.FILE_SEND_GAP_MS||3000;
@@ -402,26 +403,25 @@ async function broadcast(list,msg){
   await new Promise(z=>setTimeout(z,gap+Math.random()*gap))}}
  finally{job.running=false}}
 app.post('/api/messages/send',limit(20,3600e3,r=>'msg|'+r.user.email),h(async(req,res)=>{
- const cls=str(req.body&&req.body.cls,20),text=str(req.body&&req.body.text,1000);
- if(!cls)throw bad('Choose a standard.');if(!text)throw bad('Type a message first.');
+ const cls=clsList(req.body&&req.body.cls),text=str(req.body&&req.body.text,1000);
+ if(!text)throw bad('Type a message first.');
  const r=await fileRecipients(cls);if(!r.list.length)throw bad('No student in this standard has a WhatsApp number.');
- if(waMode()!=='baileys'){await audit(req,'message_prepared',cls+' | '+r.list.length+' numbers');
-  return res.json({linkMode:true,noPhone:r.noPhone,items:r.list.map(x=>({name:x.name,cls,link:'https://wa.me/'+x.to+'?text='+encodeURIComponent(text)}))})}
+ if(waMode()!=='baileys'){await audit(req,'message_prepared','Std '+cls.join(', ')+' | '+r.list.length+' numbers');
+  return res.json({linkMode:true,noPhone:r.noPhone,items:r.list.map(x=>({name:x.name,cls:x.cls,link:'https://wa.me/'+x.to+'?text='+encodeURIComponent(text)}))})}
  if(waState!=='connected'||!sock)throw bad('WhatsApp is not connected. Open the Students page and scan the QR code.');
  if(job.running)throw new HttpErr(409,'Messages are already being sent. Please wait until they finish.');
  Object.assign(job,{running:true,sent:0,failed:0,total:r.list.length,lastError:''});
- await audit(req,'message_sent',cls+' | '+r.list.length+' numbers | '+text.slice(0,60));
+ await audit(req,'message_sent','Std '+cls.join(', ')+' | '+r.list.length+' numbers | '+text.slice(0,60));
  res.json({queued:r.list.length,skippedNoNumber:r.noPhone});
  broadcast(r.list,{text})}));
 app.get('/api/files/preview',h(async(req,res)=>{
- const cls=str(req.query.cls,20);if(!cls)throw bad('Choose a standard.');
+ const cls=clsList(req.query.cls);
  const r=await fileRecipients(cls);res.json({students:r.students,noPhone:r.noPhone,recipients:r.list.length})}));
 app.post('/api/files/send',express.raw({type:()=>true,limit:'10mb'}),limit(10,3600e3,r=>'file|'+r.user.email),h(async(req,res)=>{
  if(waMode()!=='baileys')throw bad('Sending files needs the linked WhatsApp. Connect it on the Students page first.');
- const cls=str(req.query.cls,20),caption=str(req.query.caption,500);
+ const cls=clsList(req.query.cls),caption=str(req.query.caption,500);
  const name=str(req.query.name,120).replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_')||'file';
  const ext=(name.includes('.')?name.split('.').pop():'').toLowerCase();
- if(!cls)throw bad('Choose a standard.');
  if(!FILE_TYPES[ext])throw bad('This file type is not allowed. Use PDF, image, Word, Excel, PowerPoint, text or MP4.');
  const buf=req.body;if(!Buffer.isBuffer(buf)||!buf.length)throw bad('Choose a file first.');
  if(!sniff(buf,ext))throw bad('This does not look like a real .'+ext+' file.');
@@ -429,7 +429,7 @@ app.post('/api/files/send',express.raw({type:()=>true,limit:'10mb'}),limit(10,36
  if(job.running)throw new HttpErr(409,'Messages are already being sent. Please wait until they finish.');
  const r=await fileRecipients(cls);if(!r.list.length)throw bad('No student in this standard has a WhatsApp number.');
  Object.assign(job,{running:true,sent:0,failed:0,total:r.list.length,lastError:''});
- await audit(req,'file_sent',cls+' | '+name+' | '+r.list.length+' numbers');
+ await audit(req,'file_sent','Std '+cls.join(', ')+' | '+name+' | '+r.list.length+' numbers');
  res.json({queued:r.list.length,skippedNoNumber:r.noPhone});
  const mime=FILE_TYPES[ext],cap=caption?{caption}:{};
  const msg=['jpg','jpeg','png','webp','gif'].includes(ext)?{image:buf,...cap}:ext==='mp4'?{video:buf,...cap}:{document:buf,mimetype:mime,fileName:name,...cap};
