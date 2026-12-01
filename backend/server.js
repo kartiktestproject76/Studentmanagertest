@@ -254,18 +254,18 @@ app.put('/api/marks',h(async(req,res)=>{const b=req.body,f={student_id:needId(b.
  await col('marks').updateOne(f,{$set:{marks:mk,total:tt,sent:same?!!cur.sent:false},$setOnInsert:{at:new Date()}},{upsert:true});res.json({ok:true})}));
 
 app.get('/api/report',h(async(req,res)=>{
- const month=req.query.month,cls=str(req.query.cls,20),student_id=req.query.student_id;
+ const month=req.query.month,cls=str(req.query.cls,20),student_id=req.query.student_id,all=req.query.all==='1';
  if(!isMonth(month))throw bad('Choose a month');
  const [y,mo]=month.split('-').map(Number),days=new Date(Date.UTC(y,mo,0)).getUTCDate();
  const from=month+'-01',to=month+'-'+String(days).padStart(2,'0');
- const f={};if(student_id!==undefined)f._id=oid(student_id);else if(cls)f.cls=cls;
+ const f={};if(student_id!==undefined)f._id=oid(student_id);else if(cls)f.cls=cls;else if(!all)throw bad('Choose a student, a standard or all students.');
  const S=await col('students').find(f).sort({_id:1}).toArray(),ids=S.map(s=>String(s._id));
  const A=await col('attendance').find({student_id:{$in:ids},date:{$gte:from,$lte:to}}).toArray();
  const t0=new Date(Date.UTC(y,mo-1,1)),t1=new Date(Date.UTC(y,mo,1));
  const M=(await col('marks').find({student_id:{$in:ids}}).toArray()).filter(x=>{const t=markTime(x);return t>=t0&&t<t1});
- await audit(req,'report',(student_id?'student ':'standard '+cls+' ')+month);
+ await audit(req,'report',(student_id?'student ':all?'all students ':'standard '+cls+' ')+month);
  res.json({month,days,
-  students:S.map(s=>({id:String(s._id),name:s.name,cls:s.cls,roll:s.roll,phone:s.phone})),
+  students:S.map(s=>{const t=s._id.getTimestamp?s._id.getTimestamp():null,y=t?t.getUTCFullYear():0;return{id:String(s._id),name:s.name,cls:s.cls,roll:s.roll,phone:s.phone,created:(y>=2024&&y<=2100)?t.toISOString().slice(0,10):''}}),
   attendance:A.map(a=>({student_id:a.student_id,date:a.date,status:a.status})),
   marks:M.map(x=>({student_id:x.student_id,exam:x.exam,marks:x.marks,total:x.total}))})}));
 
